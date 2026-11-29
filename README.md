@@ -18,6 +18,13 @@ Firmware bãi giữ xe cho ESP32-S3 và Arduino Uno R3. Mỗi bài test trong b�
 | `test-man-hinh` | [TFT ILI9341](tests/man_hinh/main.cpp) | Mỗi màn mẫu dừng 2 giây. CS10, DC11, MOSI12, SCK13, RESET nối 3V3. |
 | `test-coi` | [Tín hiệu còi từ ESP32](tests/coi/main.cpp) | Gửi `B` trên terminal ESP32 để phát lệnh bíp qua GPIO9. |
 
+### Chạy chương trình chính trên máy khác
+
+1. Cài Git và VS Code với PlatformIO IDE. Chạy `git clone https://github.com/nhathyy/vdk.git`, rồi mở thư mục `vdk` chứa `platformio.ini`. Lần build đầu cần Internet để tải toolchain và thư viện. Hai bản đều dùng bảng chân trong `tests/chan_o_do.h`.
+2. Chọn một trong hai môi trường ESP32-S3. `bai-do-xe` dùng [parking_firmware.cpp](parking_firmware.cpp). `bai-do-xe-tieng-viet` dùng [bai_do_xe_tieng_viet.cpp](bai_do_xe_tieng_viet.cpp) với tên hàm và biến tiếng Việt không dấu. Hai môi trường dùng cùng GPIO, thời gian chờ, khóa NVS và lệnh Serial.
+3. Trong **PlatformIO → Project Tasks**, chọn môi trường rồi **Upload and Monitor**. Chọn cổng USB của ESP32 trên máy đang dùng nếu có nhiều thiết bị. Log dùng 115200 baud.
+4. Để còi hoạt động, Uno cần chạy [coi_uno.ino](tests/coi_uno/coi_uno.ino). Dữ liệu lượt gửi và doanh thu nằm trong bộ nhớ NVS của ESP32 đang dùng.
+
 ### Còi trên Arduino Uno
 
 Nối **ESP32 GPIO9 → Uno D2**, **Uno D3 → dây tím (+)**, **dây đen (−) → GND Uno** và nối GND hai mạch. Trong Arduino IDE chọn **Arduino Uno**, chọn cổng USB của Uno rồi nạp một trong hai file.
