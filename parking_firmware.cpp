@@ -7,6 +7,8 @@
 #include <SPI.h>
 
 #include "tests/chan_o_do.h"
+#include "phi_gui_xe.h"
+#include <limits.h>
 
 constexpr int FIRE_PIN = 21;
 constexpr int BUZZER_PIN = 9;
@@ -300,6 +302,7 @@ void acceptEntry(const String& uid) {
   suggestedSlot = freeSlot;
   slotsDirty = true;
   playBeep();
+  Serial.printf("[LUOT XE] VAO UID=%s\n", uid.c_str());
   showMessage("MO CONG VAO -> O P" + String(freeSlot + 1));
 }
 
@@ -321,13 +324,14 @@ void acceptExit(const String& uid) {
   }
   visits[index] = Visit{};
   const unsigned long seconds = (millis() - visit.arrived) / 1000;
-  const long fee = seconds <= 5 ? 0 : long(max(1UL, seconds / 10) * 5000UL);
+  const unsigned long fee = tinhPhiGuiXe(seconds);
   lastExit = "#" + uid.substring(uid.length() - 4) + " | " + String(seconds) + "S | " + String(fee) + "D";
-  revenue += fee;
+  revenue = static_cast<long>(min(int64_t(LONG_MAX), int64_t(revenue) + int64_t(fee)));
   const bool historySaved = parking.putString("xe_vua_ra", lastExit) == lastExit.length();
   const bool revenueSaved = parking.putLong("doanh_thu", revenue) == sizeof(long);
   if (!historySaved || !revenueSaved) Serial.println("[DB] LOI LUU LICH SU HOAC DOANH THU");
   playBeep();
+  Serial.printf("[LUOT XE] RA UID=%s PHI=%lu\n", uid.c_str(), fee);
   showMessage("PHI: " + String(fee) + " DONG");
 }
 

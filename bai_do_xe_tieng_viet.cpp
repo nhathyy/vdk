@@ -7,6 +7,8 @@
 #include <SPI.h>
 
 #include "tests/chan_o_do.h"
+#include "phi_gui_xe.h"
+#include <limits.h>
 
 constexpr int CHAN_CAM_BIEN_LUA = 21;
 constexpr int CHAN_LENH_COI = 9;
@@ -300,6 +302,7 @@ void xuLyXeVao(const String& maThe) {
   oGoiY = oTrong;
   canVeLaiODo = true;
   phatTiengBip();
+  Serial.printf("[LUOT XE] VAO UID=%s\n", maThe.c_str());
   hienThongBao("MO CONG VAO -> O P" + String(oTrong + 1));
 }
 
@@ -321,13 +324,14 @@ void xuLyXeRa(const String& maThe) {
   }
   cacLuotGui[chiSo] = LuotGuiXe{};
   const unsigned long soGiayGui = (millis() - luotGui.lucVao) / 1000;
-  const long phiGuiXe = soGiayGui <= 5 ? 0 : long(max(1UL, soGiayGui / 10) * 5000UL);
+  const unsigned long phiGuiXe = tinhPhiGuiXe(soGiayGui);
   thongTinXeVuaRa = "#" + maThe.substring(maThe.length() - 4) + " | " + String(soGiayGui) + "S | " + String(phiGuiXe) + "D";
-  doanhThu += phiGuiXe;
+  doanhThu = static_cast<long>(min(int64_t(LONG_MAX), int64_t(doanhThu) + int64_t(phiGuiXe)));
   const bool daLuuLichSu = boNhoBaiXe.putString("xe_vua_ra", thongTinXeVuaRa) == thongTinXeVuaRa.length();
   const bool daLuuDoanhThu = boNhoBaiXe.putLong("doanh_thu", doanhThu) == sizeof(long);
   if (!daLuuLichSu || !daLuuDoanhThu) Serial.println("[DB] LOI LUU LICH SU HOAC DOANH THU");
   phatTiengBip();
+  Serial.printf("[LUOT XE] RA UID=%s PHI=%lu\n", maThe.c_str(), phiGuiXe);
   hienThongBao("PHI: " + String(phiGuiXe) + " DONG");
 }
 
