@@ -89,7 +89,6 @@ unsigned long beepStarted = 0;
 bool warningActive = false;
 long revenue = 0;
 String lastExit;
-int suggestedSlot = -1;
 String message = "SAN SANG DON XE";
 bool layoutDirty = true;
 bool headerDirty = true;
@@ -117,7 +116,6 @@ bool clearVisits() {
     if (!visits[i].uid.isEmpty()) ++count;
     visits[i] = Visit{};
   }
-  suggestedSlot = -1;
   slotsDirty = headerDirty = true;
   Serial.printf("[RFID] XOA CACHE THE | DA XOA=%d | %s\n", count, allRemoved ? "CON LAI=0" : "LOI XOA THE");
   return allRemoved;
@@ -269,9 +267,9 @@ int findVisit(const String& uid) {
   return -1;
 }
 
-int firstFreeSlot() {
-  for (int i = 0; i < SLOT_COUNT; ++i) if (!slots[i].occupied) return i;
-  return -1;
+bool hasFreeSlot() {
+  for (const auto& slot : slots) if (!slot.occupied) return true;
+  return false;
 }
 
 void playBeep() {
@@ -284,8 +282,7 @@ void playBeep() {
 void acceptEntry(const String& uid) {
   if (findVisit(uid) >= 0) return showMessage("THE DA O TRONG BAI!");
   const int index = findVisit("");
-  const int freeSlot = firstFreeSlot();
-  if (index < 0 || freeSlot < 0) return showMessage("BAI XE DA DAY");
+  if (index < 0 || !hasFreeSlot()) return showMessage("BAI XE DA DAY");
   const String key = visitKey(index);
   if (parking.putString(key.c_str(), uid) != uid.length()) {
     Serial.println("[DB] LOI LUU LUOT VAO");
@@ -299,11 +296,9 @@ void acceptEntry(const String& uid) {
     return showMessage("LOI MO CONG VAO");
   }
   visits[index] = {uid, millis()};
-  suggestedSlot = freeSlot;
-  slotsDirty = true;
   playBeep();
   Serial.printf("[LUOT XE] VAO UID=%s\n", uid.c_str());
-  showMessage("MO CONG VAO -> O P" + String(freeSlot + 1));
+  showMessage("MO CONG VAO");
 }
 
 void acceptExit(const String& uid) {
@@ -453,7 +448,6 @@ void pollSlots() {
       slot.occupied = raw;
       slot.occupiedAt = now;
       slot.displaySeconds = 0;
-      if (suggestedSlot == i && raw) suggestedSlot = -1;
       slotsDirty = headerDirty = true;
     }
     if (slot.occupied && (now - slot.occupiedAt) / 1000 != slot.displaySeconds) {
@@ -505,11 +499,10 @@ void render() {
     slotsDirty = false;
     for (int i = 0; i < SLOT_COUNT; ++i) {
       const int x = 12 + i * 75;
-      const bool guide = suggestedSlot == i && !slots[i].occupied;
-      const uint16_t fill = slots[i].occupied ? 0xFECD : guide ? 0xFFF0 : 0xD7F6;
+      const uint16_t fill = slots[i].occupied ? 0xFECD : 0xD7F6;
       screen.fillRoundRect(x, 44, 71, 88, 8, fill);
       textAt(x + 23, 54, 2, ILI9341_BLACK, "P" + String(i + 1));
-      textAt(x + 14, 82, 1, ILI9341_BLACK, slots[i].occupied ? "CO XE" : guide ? "MOI VAO" : "TRONG");
+      textAt(x + 14, 82, 1, ILI9341_BLACK, slots[i].occupied ? "CO XE" : "TRONG");
       if (slots[i].occupied) textAt(x + 12, 100, 2, ILI9341_BLACK, String(slots[i].displaySeconds) + "s");
     }
   }

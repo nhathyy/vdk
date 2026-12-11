@@ -89,7 +89,6 @@ unsigned long lucBatDauBip = 0;
 bool dangCanhBaoDoLech = false;
 long doanhThu = 0;
 String thongTinXeVuaRa;
-int oGoiY = -1;
 String thongBao = "SAN SANG DON XE";
 bool canVeLaiBoCuc = true;
 bool canVeLaiThongTin = true;
@@ -117,7 +116,6 @@ bool xoaCacLuotGui() {
     if (!cacLuotGui[i].maThe.isEmpty()) ++soTheDaXoa;
     cacLuotGui[i] = LuotGuiXe{};
   }
-  oGoiY = -1;
   canVeLaiODo = canVeLaiThongTin = true;
   Serial.printf("[RFID] XOA CACHE THE | DA XOA=%d | %s\n", soTheDaXoa, daXoaHet ? "CON LAI=0" : "LOI XOA THE");
   return daXoaHet;
@@ -269,9 +267,9 @@ int timLuotGui(const String& maThe) {
   return -1;
 }
 
-int timOTrongDauTien() {
-  for (int i = 0; i < SO_O_DO; ++i) if (!cacODo[i].coXe) return i;
-  return -1;
+bool coOTrong() {
+  for (const auto& oDo : cacODo) if (!oDo.coXe) return true;
+  return false;
 }
 
 void phatTiengBip() {
@@ -284,8 +282,7 @@ void phatTiengBip() {
 void xuLyXeVao(const String& maThe) {
   if (timLuotGui(maThe) >= 0) return hienThongBao("THE DA O TRONG BAI!");
   const int chiSo = timLuotGui("");
-  const int oTrong = timOTrongDauTien();
-  if (chiSo < 0 || oTrong < 0) return hienThongBao("BAI XE DA DAY");
+  if (chiSo < 0 || !coOTrong()) return hienThongBao("BAI XE DA DAY");
   const String khoa = khoaLuotGui(chiSo);
   if (boNhoBaiXe.putString(khoa.c_str(), maThe) != maThe.length()) {
     Serial.println("[DB] LOI LUU LUOT VAO");
@@ -299,11 +296,9 @@ void xuLyXeVao(const String& maThe) {
     return hienThongBao("LOI MO CONG VAO");
   }
   cacLuotGui[chiSo] = {maThe, millis()};
-  oGoiY = oTrong;
-  canVeLaiODo = true;
   phatTiengBip();
   Serial.printf("[LUOT XE] VAO UID=%s\n", maThe.c_str());
-  hienThongBao("MO CONG VAO -> O P" + String(oTrong + 1));
+  hienThongBao("MO CONG VAO");
 }
 
 void xuLyXeRa(const String& maThe) {
@@ -453,7 +448,6 @@ void capNhatODo() {
       oDo.coXe = tinHieuTho;
       oDo.lucBatDauDo = bayGio;
       oDo.soGiayHienThi = 0;
-      if (oGoiY == i && tinHieuTho) oGoiY = -1;
       canVeLaiODo = canVeLaiThongTin = true;
     }
     if (oDo.coXe && (bayGio - oDo.lucBatDauDo) / 1000 != oDo.soGiayHienThi) {
@@ -505,11 +499,10 @@ void veManHinh() {
     canVeLaiODo = false;
     for (int i = 0; i < SO_O_DO; ++i) {
       const int x = 12 + i * 75;
-      const bool duocGoiY = oGoiY == i && !cacODo[i].coXe;
-      const uint16_t mauNen = cacODo[i].coXe ? 0xFECD : duocGoiY ? 0xFFF0 : 0xD7F6;
+      const uint16_t mauNen = cacODo[i].coXe ? 0xFECD : 0xD7F6;
       manHinh.fillRoundRect(x, 44, 71, 88, 8, mauNen);
       veChu(x + 23, 54, 2, ILI9341_BLACK, "P" + String(i + 1));
-      veChu(x + 14, 82, 1, ILI9341_BLACK, cacODo[i].coXe ? "CO XE" : duocGoiY ? "MOI VAO" : "TRONG");
+      veChu(x + 14, 82, 1, ILI9341_BLACK, cacODo[i].coXe ? "CO XE" : "TRONG");
       if (cacODo[i].coXe) veChu(x + 12, 100, 2, ILI9341_BLACK, String(cacODo[i].soGiayHienThi) + "s");
     }
   }
