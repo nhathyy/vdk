@@ -171,7 +171,7 @@ void doXeTaiCong(Cong& cong) {
   digitalWrite(cong.chanKich, LOW);
   const unsigned long thoiGianEchoUs = pulseIn(cong.chanEcho, HIGH, 25000);
   const float khoangCachCm = thoiGianEchoUs * 0.0343f / 2;
-  const bool trongVungQuet = khoangCachCm >= 2.0f && khoangCachCm <= 9.0f;
+  const bool trongVungQuet = khoangCachCm >= 2.0f && khoangCachCm <= 10.0f;
   cong.soMauCoXe = trongVungQuet ? min(cong.soMauCoXe + 1, SO_MAU_XAC_NHAN_XE) : 0;
   const unsigned long bayGio = millis();
   if (bayGio - cong.lucInLog >= 500) {
@@ -180,7 +180,7 @@ void doXeTaiCong(Cong& cong) {
     else Serial.printf("[%s] %.1f cm | %s\n", cong.ten, khoangCachCm,
                        cong.soMauCoXe == SO_MAU_XAC_NHAN_XE ? "CO XE" : trongVungQuet ? "DANG XAC NHAN CO XE" : "NGOAI VUNG QUET");
   }
-  if (!cong.mo || (thoiGianEchoUs != 0 && khoangCachCm <= 9.0f)) {
+  if (!cong.mo || (thoiGianEchoUs != 0 && khoangCachCm <= 10.0f)) {
     cong.dangChoXeQua = false;
   } else if (!cong.dangChoXeQua) {
     cong.dangChoXeQua = true;
